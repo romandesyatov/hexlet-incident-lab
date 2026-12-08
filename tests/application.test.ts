@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
+import { searchUrl } from "../public/api.js";
 
 let child: ChildProcess;
 let dir: string;
@@ -106,7 +107,15 @@ describe("running application", () => {
   });
 
   test("searches available catalog products using the server contract", async () => {
-    const response = await fetch(`${base}/api/search?q=${encodeURIComponent("книга")}`);
+    const response = await fetch(`${base}/api/search?query=${encodeURIComponent("книга")}`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      products: [{ id: 1, name: "Книга об архитектуре" }],
+    });
+  });
+
+  test("the shared client search URL finds products by partial name ignoring case", async () => {
+    const response = await fetch(`${base}${searchUrl("книг")}`);
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
       products: [{ id: 1, name: "Книга об архитектуре" }],
